@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-11-19T10:30:00Z-feedscroll2";
+var APP_VERSION="2026-12-01T03:00:00Z-billing";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -3315,6 +3315,7 @@ function buildApp(){
   if(ST.showTutorial)wrap.appendChild(buildTutorial());
 if(ST.editingGroup)wrap.appendChild(buildEditGroup(ST.editingGroup));
   if(ST.viewingYearbookGroup)wrap.appendChild(buildYearbookSheet());
+  if(ST.viewingBillingGroup)wrap.appendChild(buildBillingSheet());
   if(ST.creatingGroup)wrap.appendChild(buildCreateGroup());
   if(ST.editingBirthdays)wrap.appendChild(buildEditBirthdays());
   if(ST.editingOwnBirthday)wrap.appendChild(buildOwnBirthdaySheet(th(ST.group)));
@@ -5643,6 +5644,12 @@ function buildGroupsCard(){
       ybBtn.addEventListener("click",function(){ST.viewingYearbookGroup=grpObj.id;ST.yearbookData=undefined;redraw();});
       actionsRow.appendChild(ybBtn);
     })(g);
+    (function(grpObj){
+  if(!getGroupAdminStatus(grpObj.id))return;
+  var billBtn=b({css:{background:"transparent",color:gt.a,fontSize:"11px",fontWeight:700,padding:"4px 11px",borderRadius:"50px",border:"1.5px solid "+gt.al,cursor:"pointer",fontFamily:"inherit"}},"\uD83D\uDCB3 Billing");
+  billBtn.addEventListener("click",function(){ST.viewingBillingGroup=grpObj.id;redraw();});
+  actionsRow.appendChild(billBtn);
+})(g);
     detail.appendChild(actionsRow);
     // Show Firebase members with admin remove option
     fbMems.forEach(function(m){
@@ -5788,6 +5795,61 @@ function buildYearbookSheet(){
   var closeBtn2=b({css:{width:"100%",padding:"12px",borderRadius:"50px",background:"#F5DDD1",border:"none",color:"#6B4226",fontSize:"14px",fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"Close");
   closeBtn2.addEventListener("click",function(){ST.viewingYearbookGroup=null;redraw();});
   sh.appendChild(closeBtn2);
+
+  ov.appendChild(sh);return ov;
+}
+function buildBillingSheet(){
+  var gid=ST.viewingBillingGroup;
+  var g=ST.groups.find(function(x){return x.id===gid;});
+  var gt=th(gid);
+  var ov=d({cls:"overlay"});
+  ov.addEventListener("click",function(){ST.viewingBillingGroup=null;redraw();});
+  var sh=d({cls:"sheet"});
+  sh.addEventListener("click",function(e){e.stopPropagation();});
+  sh.appendChild(d({cls:"handle"}));
+  sh.appendChild(d({css:{fontFamily:"Lora,serif",fontSize:"19px",fontWeight:600,color:"#3D2314",marginBottom:"6px"}},(g?g.label+" ":"")+"Billing"));
+
+  var currentTier=g&&g.subscriptionTier;
+  var currentStatus=g&&g.subscriptionStatus;
+  if(currentTier&&currentStatus==="active"){
+    sh.appendChild(d({css:{fontSize:"13px",color:"#6B4226",marginBottom:"16px"}},"Current plan: "+currentTier.charAt(0).toUpperCase()+currentTier.slice(1)));
+  }else{
+    sh.appendChild(d({css:{fontSize:"13px",color:"#9B7B62",marginBottom:"16px"}},"No active subscription yet."));
+  }
+
+  var tiers=[
+    {key:"family",label:"Family",price:"$4/mo",desc:"Up to 10 members"},
+    {key:"extended",label:"Extended Family",price:"$7/mo",desc:"Up to 30 members"},
+    {key:"reunion",label:"Family Reunion",price:"$10/mo",desc:"Up to 50 members"}
+  ];
+
+  tiers.forEach(function(tr){
+    var card=d({css:{background:gt.ap,borderRadius:"14px",padding:"14px",marginBottom:"10px",display:"flex",alignItems:"center",justifyContent:"space-between"}});
+    var info=d({css:{display:"flex",flexDirection:"column",gap:"2px"}});
+    info.appendChild(d({css:{fontSize:"14px",fontWeight:700,color:gt.ad}},tr.label+" - "+tr.price));
+    info.appendChild(d({css:{fontSize:"12px",color:"#9B7B62"}},tr.desc));
+    card.appendChild(info);
+    var choiceBtn=b({css:{padding:"8px 14px",borderRadius:"50px",background:currentTier===tr.key?gt.al:gt.a,border:"none",color:"#fff",fontSize:"12px",fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},currentTier===tr.key?"Current":"Choose");
+    choiceBtn.addEventListener("click",function(){
+      if(currentTier===tr.key)return;
+      choiceBtn.disabled=true;
+      choiceBtn.textContent="Loading...";
+      firebase.functions().httpsCallable("createCheckoutSession")({groupId:gid,tier:tr.key}).then(function(result){
+        window.location.href=result.data.url;
+      }).catch(function(e){
+        logAppError("createCheckoutSession",e);
+        choiceBtn.disabled=false;
+        choiceBtn.textContent="Choose";
+        alert("Something went wrong starting checkout. Please try again.");
+      });
+    });
+    card.appendChild(choiceBtn);
+    sh.appendChild(card);
+  });
+
+  var closeBtn=b({css:{width:"100%",padding:"12px",borderRadius:"50px",background:"#F5DDD1",border:"none",color:"#6B4226",fontSize:"14px",fontWeight:700,cursor:"pointer",fontFamily:"inherit"}},"Close");
+  closeBtn.addEventListener("click",function(){ST.viewingBillingGroup=null;redraw();});
+  sh.appendChild(closeBtn);
 
   ov.appendChild(sh);return ov;
 }
