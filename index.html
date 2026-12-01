@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-01T04:00:00Z-billingfix";
+var APP_VERSION="2026-12-01T04:15:00Z-portal";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -5827,8 +5827,22 @@ function buildBillingSheet(){
 
   var currentTier=ST.billingData&&ST.billingData.subscriptionTier;
   var currentStatus=ST.billingData&&ST.billingData.subscriptionStatus;
-  if(currentTier&&currentStatus==="active"){
-    sh.appendChild(d({css:{fontSize:"13px",color:"#6B4226",marginBottom:"16px"}},"Current plan: "+currentTier.charAt(0).toUpperCase()+currentTier.slice(1)));
+      if(currentTier&&currentStatus==="active"){
+    sh.appendChild(d({css:{fontSize:"13px",color:"#6B4226",marginBottom:"10px"}},"Current plan: "+currentTier.charAt(0).toUpperCase()+currentTier.slice(1)));
+    var manageBtn=b({css:{background:"transparent",color:gt.a,fontSize:"12px",fontWeight:700,padding:"6px 14px",borderRadius:"50px",border:"1.5px solid "+gt.al,cursor:"pointer",fontFamily:"inherit",marginBottom:"16px"}},"Manage Subscription");
+    manageBtn.addEventListener("click",function(){
+      manageBtn.disabled=true;
+      manageBtn.textContent="Loading...";
+      firebase.functions().httpsCallable("createPortalSession")({groupId:gid}).then(function(result){
+        window.location.href=result.data.url;
+      }).catch(function(e){
+        logAppError("createPortalSession",e);
+        manageBtn.disabled=false;
+        manageBtn.textContent="Manage Subscription";
+        alert("Something went wrong opening billing management. Please try again.");
+      });
+    });
+    sh.appendChild(manageBtn);
   }else{
     sh.appendChild(d({css:{fontSize:"13px",color:"#9B7B62",marginBottom:"16px"}},"No active subscription yet."));
   }
