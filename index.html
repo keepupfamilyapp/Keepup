@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-03T05:00:00Z-videocaperr";
+var APP_VERSION="2026-12-03T06:00:00Z-tutorial";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -7127,8 +7127,8 @@ function buildComments(t){
 
 function buildTutorial(){
   var step=ST.tutorialStep;
-  var steps=[null,{title:"Welcome to Keep Up!",body:"This is your family feed. See photos, check-ins and updates from everyone here.",btn:"Next"},{title:"Post something",body:"Tap the + button in the bottom right to share a photo, video or check-in with your family.",btn:"Next",spot:"fab"},{title:"Navigate",body:"The home button bottom left is your hub. Tap it to reveal Chat, Calendar and your Profile.",btn:"Next",spot:"nav"},{title:"React & Comment",body:"Tap React or Comment on any post. Tap a photo to view it full screen and pinch to zoom.",btn:"Next"},{title:"You're all set!",body:"Keep Up is your private family space. No ads, no algorithms. Just the people you love.",btn:"Let's go!"}];
-  var s=steps[step];if(!s||step>5){ST.showTutorial=false;return d({});}
+  var steps=[null,{title:"Welcome to Keep Up!",body:"This is your family feed — photos, videos and updates from everyone here. No ads, no algorithms, just your family.",btn:"Next"},{title:"Share something",body:"Tap the + button to post a photo, video, or quick check-in — or grab a fast 15-second clip with Make a Memory.",btn:"Next",spot:"fab"},{title:"Stay connected",body:"The home button is your hub — tap it for Chat, Calendar, and your Profile.",btn:"Next",spot:"nav"},{title:"Plan together",body:"Calendar events can include sign-up sheets — perfect for potlucks, carpools, or who's bringing what.",btn:"Next"},{title:"React & Comment",body:"Tap React or Comment on any post. Tap a photo to view it full screen and pinch to zoom.",btn:"Next"},{title:"Your family's story",body:"Keep Up builds a Yearbook each year from your family's favorite moments — find it under your Profile.",btn:"Next"},{title:"You're all set!",body:"Keep Up is your private family space. Just the people you love.",btn:"Let's go!"}];
+  var s=steps[step];if(!s||step>7){ST.showTutorial=false;return d({});}
   var ov=d({css:{position:"fixed",inset:"0",zIndex:"300"}});
   var dark=d({css:{position:"absolute",inset:"0",background:"rgba(0,0,0,.72)",pointerEvents:"all"}});
   dark.addEventListener("click",function(e){e.stopPropagation();});ov.appendChild(dark);
@@ -7136,14 +7136,14 @@ function buildTutorial(){
   else if(s.spot==="nav"){ov.appendChild(d({css:{position:"absolute",bottom:"8px",left:"8px",width:"68px",height:"68px",borderRadius:"50%",border:"3px solid white",boxShadow:"0 0 0 4px rgba(255,255,255,.3)",pointerEvents:"none",animation:"float 1.5s ease-in-out infinite"}}));}
   var card=d({css:{position:"absolute",bottom:s.spot?"110px":"30%",left:"16px",right:"16px",background:"white",borderRadius:"20px",padding:"22px 20px",boxShadow:"0 8px 32px rgba(0,0,0,.3)",pointerEvents:"all",animation:"slideUp .3s ease"}});
   var dotRow=d({css:{display:"flex",gap:"6px",justifyContent:"center",marginBottom:"14px"}});
-  [1,2,3,4,5].forEach(function(i){dotRow.appendChild(d({css:{width:i===step?"20px":"7px",height:"7px",borderRadius:"7px",background:i===step?"#C4714A":"#E8C4A8",transition:"all .3s"}}));});
+  [1,2,3,4,5,6,7].forEach(function(i){dotRow.appendChild(d({css:{width:i===step?"20px":"7px",height:"7px",borderRadius:"7px",background:i===step?"#C4714A":"#E8C4A8",transition:"all .3s"}}));});
   card.appendChild(dotRow);
   card.appendChild(d({css:{fontFamily:"Lora,serif",fontSize:"18px",fontWeight:600,color:"#3D2314",marginBottom:"8px",textAlign:"center"}},s.title));
   card.appendChild(d({css:{fontSize:"14px",color:"#6B4C35",lineHeight:"1.65",textAlign:"center",marginBottom:"18px"}},s.body));
   var nb=b({css:{width:"100%",padding:"13px",borderRadius:"50px",background:"#C4714A",border:"none",color:"white",fontSize:"15px",fontWeight:800,cursor:"pointer",fontFamily:"inherit"}},s.btn);
-  nb.addEventListener("click",function(){if(step>=5){ST.showTutorial=false;ST.tutorialStep=0;try{localStorage.setItem("ku_tutorial","done");}catch(e){}redraw();}else{ST.tutorialStep=step+1;redraw();}});
+  nb.addEventListener("click",function(){if(step>=7){ST.showTutorial=false;ST.tutorialStep=0;try{localStorage.setItem("ku_tutorial","done");}catch(e){}redraw();}else{ST.tutorialStep=step+1;redraw();}});
   card.appendChild(nb);
-  if(step<5){var sk=b({css:{width:"100%",padding:"8px",borderRadius:"50px",background:"transparent",border:"none",color:"#9B7B62",fontSize:"13px",cursor:"pointer",fontFamily:"inherit",marginTop:"6px"}},"Skip tutorial");sk.addEventListener("click",function(){ST.showTutorial=false;ST.tutorialStep=0;try{localStorage.setItem("ku_tutorial","done");}catch(e){}redraw();});card.appendChild(sk);}
+  if(step<7){var sk=b({css:{width:"100%",padding:"8px",borderRadius:"50px",background:"transparent",border:"none",color:"#9B7B62",fontSize:"13px",cursor:"pointer",fontFamily:"inherit",marginTop:"6px"}},"Skip tutorial");sk.addEventListener("click",function(){ST.showTutorial=false;ST.tutorialStep=0;try{localStorage.setItem("ku_tutorial","done");}catch(e){}redraw();});card.appendChild(sk);}
   ov.appendChild(card);return ov;
 }
 function buildCreateGroup(){
