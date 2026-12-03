@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-03T04:00:00Z-videocap";
+var APP_VERSION="2026-12-03T05:00:00Z-videocaperr";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -356,7 +356,12 @@ function uploadToCloudflareStream(file,onProgress,groupId){
     .then(function(data){
       var uid=data.result&&data.result.uid;
       var uploadURL=data.result&&data.result.uploadURL;
-      if(!uploadURL||!uid){
+            if(!uploadURL||!uid){
+        if(data&&data.code==="VIDEO_CAP_REACHED"){
+          var capErr=new Error(data.error);
+          capErr.code=data.code;
+          throw capErr;
+        }
         var cfErr=(data.errors&&data.errors.length)?JSON.stringify(data.errors):JSON.stringify(data);
         cfErr+=" | email:"+data.debug_email+" keyLen:"+data.debug_key_length+" acctLen:"+data.debug_account_length;
         throw new Error("Could not get upload URL: "+cfErr);
@@ -401,7 +406,12 @@ function startResumableSession(fileSize,groupId){
   return currentUser.getIdToken().then(function(idToken){
     return fetch(CF_RESUMABLE_FUNC_URL+"?size="+encodeURIComponent(fileSize)+"&groupId="+encodeURIComponent(groupId||""),{method:"POST",headers:{"Authorization":"Bearer "+idToken}});
   }).then(function(r){return r.json();}).then(function(data){
-    if(!data||!data.uploadURL||!data.uid){
+        if(!data||!data.uploadURL||!data.uid){
+      if(data&&data.code==="VIDEO_CAP_REACHED"){
+        var capErr=new Error(data.error);
+        capErr.code=data.code;
+        throw capErr;
+      }
       throw new Error("No resumable session returned"+(data&&data.error?(": "+data.error):""));
     }
     return {uploadURL:data.uploadURL,uid:data.uid,offset:0};
@@ -468,7 +478,10 @@ function uploadVideoResilient(file,onProgress,groupId){
         thumbUrl:"https://"+CF_CUSTOMER_SUBDOMAIN+".cloudflarestream.com/"+session.uid+"/thumbnails/thumbnail.jpg"
       };
     });
-  }).catch(function(e){
+    }).catch(function(e){
+    if(e&&e.code==="VIDEO_CAP_REACHED"){
+      throw e;
+    }
     if(session&&session.offset>0){
       throw e;
     }
@@ -7749,7 +7762,7 @@ ST.upImg=null;ST.upPhotos=[];
       var errBanner=document.createElement("div");
       errBanner.style.cssText="position:fixed;top:60px;left:12px;right:12px;background:#C0392B;color:white;padding:12px 16px;border-radius:14px;z-index:999;font-family:Nunito,sans-serif;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px;";
       var errTxt=document.createElement("div");
-      errTxt.textContent=(isVid?"Video":"Photo")+" upload failed: "+((e&&e.message)||"Check your connection and try again.");
+            errTxt.textContent=(e&&e.code==="VIDEO_CAP_REACHED")?e.message:((isVid?"Video":"Photo")+" upload failed: "+((e&&e.message)||"Check your connection and try again."));
       errBanner.appendChild(errTxt);
       var errBtnRow=document.createElement("div");
       errBtnRow.style.cssText="display:flex;gap:6px;flex-shrink:0;";
