@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-03T03:30:00Z-membercap";
+var APP_VERSION="2026-12-03T03:35:00Z-fullgroupmsg";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -6519,10 +6519,14 @@ function acceptPendingGroupInvite(){
       fetchAllFeeds();syncOn();
       showTopToast("Joined "+newGroup.label+"! 🎉");
       redraw();
-    }).catch(function(e){
+        }).catch(function(e){
       console.log("acceptPendingGroupInvite batch failed:",e&&e.code,e&&e.message,e);
       logAppError("acceptPendingGroupInvite batch failed",e);
-      showTopToast("Couldn't join that group — check your connection and try again.");
+      if(e&&e.code==="permission-denied"){
+        showTopToast("This family's group is full. Ask the admin to upgrade to add more members.");
+      }else{
+        showTopToast("Couldn't join that group — check your connection and try again.");
+      }
       redraw();
     });
   }).catch(function(e){
@@ -8023,9 +8027,13 @@ function joinAdditionalGroupViaToken(token){
       fetchAllFeeds();syncOn();
       showTopToast("Joined "+newGroup.label+"! \uD83C\uDF89");
       redraw();
-    }).catch(function(e){
+      }).catch(function(e){
       logAppError("join additional group batch failed",e);
-      showTopToast("Couldn't join that group \u2014 check your connection and try the link again.");
+      if(e&&e.code==="permission-denied"){
+        showTopToast("This family's group is full. Ask the admin to upgrade to add more members.");
+      }else{
+        showTopToast("Couldn't join that group \u2014 check your connection and try the link again.");
+      }
       ST.appReady=true;redraw();
     });
     }); // end userGroups.get() reconciliation
