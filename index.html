@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-03T03:35:00Z-fullgroupmsg";
+var APP_VERSION="2026-12-03T04:00:00Z-videocap";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -341,7 +341,7 @@ function mountCfVideoPlayer(container,cfUid,iframeCss){
   return function cleanup(){if(pollTimer)clearTimeout(pollTimer);};
 }
 
-function uploadToCloudflareStream(file,onProgress){
+function uploadToCloudflareStream(file,onProgress,groupId){
   // Step 1: ask our Cloud Function for a one-time, single-use Cloudflare
   // upload URL (small JSON exchange, no video bytes sent here). The function
   // now requires a valid Firebase ID token (see keep-up-functions) - without
@@ -350,7 +350,7 @@ function uploadToCloudflareStream(file,onProgress){
   // into the app.
   if(!currentUser)return Promise.reject(new Error("Not signed in"));
   return currentUser.getIdToken().then(function(idToken){
-    return fetch(CF_FUNC_URL,{method:"POST",headers:{"Authorization":"Bearer "+idToken}});
+        return fetch(CF_FUNC_URL+"?groupId="+encodeURIComponent(groupId||""),{method:"POST",headers:{"Authorization":"Bearer "+idToken}});
   })
     .then(function(r){return r.json();})
     .then(function(data){
@@ -396,10 +396,10 @@ function uploadToCloudflareStream(file,onProgress){
 // Function isn't deployed yet on this round), uploadVideoResilient() below
 // falls back to the plain uploadToCloudflareStream() path automatically -
 // posting a video should never just break because this is unavailable.
-function startResumableSession(fileSize){
+function startResumableSession(fileSize,groupId){
   if(!currentUser)return Promise.reject(new Error("Not signed in"));
   return currentUser.getIdToken().then(function(idToken){
-    return fetch(CF_RESUMABLE_FUNC_URL+"?size="+encodeURIComponent(fileSize),{method:"POST",headers:{"Authorization":"Bearer "+idToken}});
+    return fetch(CF_RESUMABLE_FUNC_URL+"?size="+encodeURIComponent(fileSize)+"&groupId="+encodeURIComponent(groupId||""),{method:"POST",headers:{"Authorization":"Bearer "+idToken}});
   }).then(function(r){return r.json();}).then(function(data){
     if(!data||!data.uploadURL||!data.uid){
       throw new Error("No resumable session returned"+(data&&data.error?(": "+data.error):""));
@@ -457,9 +457,9 @@ function runResumableUpload(session,file,onProgress){
 // been made (offset>0), the per-chunk retry above is what handles a flaky
 // connection, and a failure past that point is surfaced as-is rather than
 // discarding that progress to restart from zero with a different method.
-function uploadVideoResilient(file,onProgress){
+function uploadVideoResilient(file,onProgress,groupId){
   var session=null;
-  return startResumableSession(file.size).then(function(s){
+  return startResumableSession(file.size,groupId).then(function(s){
     session=s;
     return runResumableUpload(session,file,onProgress).then(function(){
       return {
@@ -472,8 +472,8 @@ function uploadVideoResilient(file,onProgress){
     if(session&&session.offset>0){
       throw e;
     }
-    console.log("Resumable upload unavailable, falling back to direct upload:",e&&e.message);
-    return uploadToCloudflareStream(file,onProgress);
+            console.log("Resumable upload unavailable, falling back to direct upload:",e&&e.message);
+    return uploadToCloudflareStream(file,onProgress,groupId);
   });
 }
 
@@ -7633,7 +7633,7 @@ ST.upImg=null;ST.upPhotos=[];
         var thumbRef=storage.ref("thumbs/"+uid+"/"+Date.now()+".jpg");
         thumbUploadPromise=thumbRef.put(dataUrlToBlob(imgData),{cacheControl:"public,max-age=31536000,immutable"}).then(function(s){return s.ref.getDownloadURL();}).catch(function(){return null;});
       }
-      uploadRef=uploadVideoResilient(vidFile,updateProgress).then(function(result){
+            uploadRef=uploadVideoResilient(vidFile,updateProgress,postGroups[0]).then(function(result){
         cfResultThumb=result.thumbUrl;
         return result.videoUrl;
       });
