@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-01T04:15:00Z-portal";
+var APP_VERSION="2026-12-03T03:30:00Z-membercap";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -7173,10 +7173,11 @@ function buildCreateGroup(){
     // in userGroups and localStorage (and shown as "joined" in the UI) with
     // no backing groups doc and no admin members doc ever created, and no
     // error shown to the user.
-    db.collection("groups").doc(newGid).set({
+        db.collection("groups").doc(newGid).set({
       id:newGid,label:newGroup.label,icon:newGroup.icon,
       adminUid:currentUser.uid,adminName:ST.name,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      memberCap:5
     }).then(function(){
       // Add self as member of new group
       return db.collection("members").doc(currentUser.uid+"_"+newGid).set({
