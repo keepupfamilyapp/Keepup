@@ -147,7 +147,7 @@ window.addEventListener("unhandledrejection",function(e){
 // refresh instead of leaving people stuck in a stale session. Bump
 // APP_VERSION by hand on every deploy (any changed string works - a
 // timestamp is easiest to keep unique).
-var APP_VERSION="2026-12-03T06:00:00Z-tutorial";
+var APP_VERSION="2026-12-09T00:00:00Z-boardedfix";
 function isStandaloneMode(){
   return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 }
@@ -8546,8 +8546,18 @@ auth.onAuthStateChanged(function(user){
       }
       redraw();
     });
-  } else {
-    // Always redraw so "Signing you in..." clears
+    } else {
+    // Confirmed signed out - any locally-cached "boarded" flag is stale,
+    // since the real Firebase Auth session is the source of truth (it can
+    // expire/clear while localStorage survives). Reset to onboarding
+    // instead of leaving buildApp() stuck between its two early-return
+    // branches, and set appReady directly rather than depending on the
+    // splash's own 8-second fallback.
+    ST.boarded=false;
+    ST.appReady=true;
+    redraw();
+  }
+});
     redraw();
   }
 });
