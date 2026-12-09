@@ -8286,7 +8286,7 @@ function showInstallBanner(){
 
 redraw();
 // Wait for auth to resolve, then sync
-var _lastUid=null;
+var _lastUid="__init__";
 // Handle Android back button
 window.addEventListener("popstate",function(){
   // An invite link tapped while this PWA is already open in a tab (very
